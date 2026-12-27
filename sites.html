@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Redirect</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #121212;
+            color: #ffffff;
+        }
+        .container {
+            display: flex;
+            gap: 10px;
+            width: 90%;
+            max-width: 500px;
+        }
+        input {
+            flex: 1;
+            padding: 12px 16px;
+            font-size: 16px;
+            border: 1px solid #333;
+            border-radius: 8px;
+            background-color: #1e1e1e;
+            color: #fff;
+            outline: none;
+        }
+        input:focus {
+            border-color: #4a90e2;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            background-color: #4a90e2;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #357abd;
+        }
+    </style>
+</head>
+<body>
+
+    <form class="container" id="navForm">
+        <input type="text" id="urlInput" placeholder="Enter URL (e.g., example.com)..." autofocus required>
+        <button type="submit">Go</button>
+    </form>
+
+    <script>
+        document.getElementById('navForm').addEventListener('submit', function(event) {
+            event.preventDefault(); // Stops the form from just refreshing the blank page
+            
+            let input = document.getElementById('urlInput').value.trim();
+            
+            if (!input) return;
+
+            // Automatically add https:// if the user forgot it
+            if (!input.startsWith('http://') && !input.startsWith('https://')) {
+                // If it looks like a domain (has a dot and no spaces), treat as URL
+                if (input.includes('.') && !input.includes(' ')) {
+                    input = 'https://' + input;
+                } else {
+                    // Otherwise, treat it as a Google search
+                    input = 'https://google.com' + encodeURIComponent(input);
+                }
+            }
+
+            // Redirect the current page to the new URL
+            window.location.href = input;
+        });
+    </script>
+
+</body>
+</html>
