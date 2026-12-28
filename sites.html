@@ -3,165 +3,265 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TrickyBird</title>
+    <title>Quick Launcher</title>
     <style>
-        body, html {
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
             margin: 0;
-            padding: 0;
-            height: 100%;
-            width: 100%;
-            overflow: hidden;
-            background-color: #111;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            padding: 20px;
+            box-sizing: border-box;
         }
-        iframe {
+        .wrapper {
             width: 100%;
-            height: 100%;
-            border: none;
-            display: block;
+            max-width: 550px;
         }
-        /* Subtle hover-triggered bar at the top */
-        #hover-zone {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 12px;
-            z-index: 9999;
-        }
-        #controls {
-            position: fixed;
-            top: -50px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(20, 20, 20, 0.9);
-            backdrop-filter: blur(6px);
-            padding: 6px 14px;
-            border-radius: 0 0 8px 8px;
-            border: 1px solid #333;
-            border-top: none;
+        .input-group {
             display: flex;
             gap: 8px;
-            align-items: center;
-            transition: top 0.25s ease;
-            z-index: 10000;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-        }
-        #hover-zone:hover + #controls,
-        #controls:hover,
-        #controls:focus-within {
-            top: 0;
+            margin-bottom: 16px;
         }
         input {
-            background: #222;
-            border: 1px solid #444;
+            flex: 1;
+            padding: 12px 16px;
+            font-size: 16px;
+            border: 1px solid #333;
+            border-radius: 8px;
+            background-color: #1e1e1e;
             color: #fff;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            width: 240px;
             outline: none;
         }
         input:focus {
-            border-color: #0969da;
+            border-color: #4a90e2;
         }
         button {
-            background: #238636;
-            color: white;
+            padding: 12px 18px;
+            font-size: 15px;
+            font-weight: 600;
             border: none;
-            padding: 5px 10px;
-            border-radius: 4px;
-            font-size: 12px;
+            border-radius: 8px;
             cursor: pointer;
-            font-weight: 500;
+            transition: background-color 0.2s;
         }
-        button:hover {
-            background: #2ea043;
+        .btn-go {
+            background-color: #4a90e2;
+            color: white;
         }
-        button.reset {
-            background: #30363d;
+        .btn-go:hover {
+            background-color: #357abd;
         }
-        button.reset:hover {
-            background: #484f58;
+        .btn-save {
+            background-color: #2c2c2c;
+            color: #e0e0e0;
+            border: 1px solid #444;
+        }
+        .btn-save:hover {
+            background-color: #3a3a3a;
+        }
+        .bookmarks-section {
+            margin-top: 24px;
+        }
+        .bookmarks-header {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #888;
+            margin-bottom: 12px;
+        }
+        .bookmarks-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .bookmark-chip {
+            display: inline-flex;
+            align-items: center;
+            background-color: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        .bookmark-chip:hover {
+            border-color: #555;
+        }
+        .bookmark-link {
+            color: #fff;
+            text-decoration: none;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .bookmark-link:hover {
+            text-decoration: underline;
+        }
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #888;
+            padding: 0 4px;
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .delete-btn:hover {
+            color: #ff5555;
+        }
+        .hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
         }
     </style>
 </head>
 <body>
 
-    <!-- Hover near the very top edge of the screen to reveal controls -->
-    <div id="hover-zone"></div>
-    <div id="controls">
-        <input type="url" id="urlInput" placeholder="Paste sub-page URL to save..." />
-        <button id="goBtn">Save & Go</button>
-        <button id="resetBtn" class="reset">Home</button>
+    <div class="wrapper">
+        <form class="input-group" id="navForm">
+            <input type="text" id="urlInput" placeholder="URL, local file path, or search..." autofocus required>
+            <button type="submit" class="btn-go">Go</button>
+            <button type="button" class="btn-save" id="saveBtn">Save</button>
+        </form>
+        <div class="hint">
+            Supports web links (example.com), local paths (C:\file.html, /storage/emulated/0/...), or searches.
+        </div>
+
+        <div class="bookmarks-section" id="bookmarksSection" style="display: none;">
+            <div class="bookmarks-header">Saved Links</div>
+            <div class="bookmarks-grid" id="bookmarksList"></div>
+        </div>
     </div>
 
-    <iframe id="siteFrame" allow="fullscreen; autoplay; clipboard-write"></iframe>
-
     <script>
-        const DEFAULT_URL = "https://trickybird.com";
-        const STORAGE_KEY = "gh_pages_trickybird_url";
-        const frame = document.getElementById("siteFrame");
-        const urlInput = document.getElementById("urlInput");
+        const STORAGE_KEY = 'quick_launcher_bookmarks';
+        const urlInput = document.getElementById('urlInput');
+        const bookmarksSection = document.getElementById('bookmarksSection');
+        const bookmarksList = document.getElementById('bookmarksList');
 
-        function setActiveUrl(url, updateFrame = true) {
-            // Ensure protocol is present
-            if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                url = "https://" + url;
+        // Formats user input into a valid web URL, local file URI, or search URL
+        function resolveDestination(rawInput) {
+            let input = rawInput.trim();
+            if (!input) return null;
+
+            // Remove accidental surrounding quotes (common when copying paths on Windows)
+            input = input.replace(/^["']|["']$/g, '');
+
+            // 1. Already has a valid protocol (http, https, file, content, etc.)
+            if (/^[a-zA-Z]+:\/\//.test(input)) {
+                return input;
             }
-            localStorage.setItem(STORAGE_KEY, url);
-            urlInput.value = url;
-            
-            // Sync URL hash so bookmarking or sharing your GitHub Pages link preserves the page
-            history.replaceState(null, "", "#" + encodeURIComponent(url));
-            
-            if (updateFrame) {
-                frame.src = url;
+
+            // 2. Windows local path (e.g., C:\folder\file.html or D:/test.pdf)
+            if (/^[a-zA-Z]:[\\/]/.test(input)) {
+                return 'file:///' + input.replace(/\\/g, '/');
+            }
+
+            // 3. Unix / Mac / Android local path (e.g., /Users/name/file.html or /storage/emulated/0/...)
+            if (input.startsWith('/')) {
+                return 'file://' + input;
+            }
+
+            // 4. Web domain (contains a dot, no spaces)
+            if (input.includes('.') && !input.includes(' ')) {
+                return 'https://' + input;
+            }
+
+            // 5. Fallback to Google Search
+            return 'https://google.com' + encodeURIComponent(input);
+        }
+
+        // Navigate to target
+        function navigateTo(rawInput) {
+            const target = resolveDestination(rawInput);
+            if (target) {
+                window.location.href = target;
             }
         }
 
-        // 1. Determine initial URL (URL Hash > localStorage > Default)
-        const hashUrl = window.location.hash ? decodeURIComponent(window.location.hash.substring(1)) : null;
-        const savedUrl = localStorage.getItem(STORAGE_KEY);
+        // Load and render saved bookmarks
+        function renderBookmarks() {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            bookmarksList.innerHTML = '';
 
-        if (hashUrl && hashUrl.startsWith("http")) {
-            setActiveUrl(hashUrl);
-        } else if (savedUrl) {
-            setActiveUrl(savedUrl);
-        } else {
-            setActiveUrl(DEFAULT_URL);
+            if (saved.length === 0) {
+                bookmarksSection.style.display = 'none';
+                return;
+            }
+
+            bookmarksSection.style.display = 'block';
+
+            saved.forEach((item, index) => {
+                const chip = document.createElement('div');
+                chip.className = 'bookmark-chip';
+
+                const link = document.createElement('span');
+                link.className = 'bookmark-link';
+                link.textContent = item.name;
+                link.title = item.url;
+                link.onclick = () => navigateTo(item.url);
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'delete-btn';
+                delBtn.innerHTML = '&times;';
+                delBtn.title = 'Remove';
+                delBtn.onclick = () => deleteBookmark(index);
+
+                chip.appendChild(link);
+                chip.appendChild(delBtn);
+                bookmarksList.appendChild(chip);
+            });
         }
 
-        // 2. Attempt automatic tracking when navigating inside the iframe
-        frame.addEventListener("load", () => {
-            try {
-                const currentUrl = frame.contentWindow.location.href;
-                if (currentUrl && currentUrl !== "about:blank") {
-                    setActiveUrl(currentUrl, false);
-                }
-            } catch (e) {
-                // Cross-origin restriction active: GitHub Pages (*.github.io) cannot automatically 
-                // read navigation events inside trickybird.com unless custom domain matches.
+        // Save current input to localStorage
+        function saveBookmark() {
+            const rawUrl = urlInput.value.trim();
+            if (!rawUrl) {
+                urlInput.focus();
+                return;
             }
+
+            const resolvedUrl = resolveDestination(rawUrl);
+            const defaultName = rawUrl.split(/[\\/]/).pop() || rawUrl;
+            const label = prompt('Enter a short name for this link:', defaultName);
+
+            if (label === null) return; // User cancelled
+
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            saved.push({
+                name: label.trim() || defaultName,
+                url: resolvedUrl
+            });
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+            urlInput.value = '';
+            renderBookmarks();
+        }
+
+        // Delete a bookmark
+        function deleteBookmark(index) {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            saved.splice(index, 1);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+            renderBookmarks();
+        }
+
+        // Event Listeners
+        document.getElementById('navForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            navigateTo(urlInput.value);
         });
 
-        // 3. Manual controls (useful when cross-origin security blocks automatic sub-page detection)
-        document.getElementById("goBtn").addEventListener("click", () => {
-            if (urlInput.value.trim()) {
-                setActiveUrl(urlInput.value.trim());
-            }
-        });
+        document.getElementById('saveBtn').addEventListener('click', saveBookmark);
 
-        urlInput.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" && urlInput.value.trim()) {
-                setActiveUrl(urlInput.value.trim());
-            }
-        });
-
-        document.getElementById("resetBtn").addEventListener("click", () => {
-            localStorage.removeItem(STORAGE_KEY);
-            setActiveUrl(DEFAULT_URL);
-        });
+        // Initial render on page load
+        renderBookmarks();
     </script>
+
 </body>
 </html>
